@@ -18,7 +18,9 @@
 	import MachineIp from '$lib/parts/MachineIp.svelte';
 	import CategoriesMenu from '$lib/parts/CategoriesMenu.svelte';
 	import CategoryIcon from '$lib/parts/CategoryIcon.svelte';
-	import { categories, categoryIcons, categoryColors, groupMachines } from '$lib/common/categories.svelte';
+	import { categories, categoryIcons, categoryColors, groupMachines, filterMachines } from '$lib/common/categories.svelte';
+	import StatusDot from '$lib/parts/StatusDot.svelte';
+	import Tag from '@lucide/svelte/icons/tag';
 	import { getSortedFilteredNodes, onlineCounts, lastSeenText, machinePills, machineHref } from '$lib/common/funcs';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -29,7 +31,7 @@
 
 	// ?add[=tab] opens Add machine (e.g. old /deploy/ links → ?add=advanced)
 	let showCreate = $state(page.url.searchParams.has("add"));
-	const saved = uiLoad('nodes', { addTab: 'download', sortMethod: 'id', sortDirection: 'up' as Direction, filterOnlineStatus: 'all' as OnlineStatus, filterString: '' });
+	const saved = uiLoad('nodes', { addTab: 'download', sortMethod: 'ip', sortDirection: 'up' as Direction, filterOnlineStatus: 'all' as OnlineStatus, filterString: '' });
 	let addTab = $state(page.url.searchParams.get("add") || saved.addTab);
 	let sortMethod = $state(saved.sortMethod);
 	let sortDirection = $state<Direction>(saved.sortDirection);
@@ -39,14 +41,16 @@
 
 	const nodes = $derived(getSortedFilteredNodes(App.nodes.value, filterString, sortMethod, sortDirection, filterOnlineStatus));
 	// sections per category when grouping is on and at least one category is enabled
-	const grouped = $derived(categories.grouping && categories.list.some((c) => c.enabled));
+	// ⋯ menu: Filter by categories/tags, then Group by sections
+	const shown = $derived(filterMachines(nodes));
+	const groups = $derived(groupMachines(shown, categories.groupBy));
 	const tags = (n: Node) => [...new Set(n.tags ?? [])].map((t) => t.replace('tag:', ''));
 	// machine opens its own page (Tailscale-style), e.g. /nodes/100.64.0.6/
 	const open = (n: Node) => goto(base + machineHref(n));
 	const pills = machinePills;
 	function exportCsv() {
 		const q = (v: unknown) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-		const rows = nodes.map((n) => [n.id, n.givenName, n.name, n.user.name, n.ipAddresses.join(' '), n.online ? 'online' : 'offline', n.online ? '' : n.lastSeen, tags(n).join(' '), n.availableRoutes.join(' '), n.approvedRoutes.join(' '), n.createdAt]);
+		const rows = shown.map((n) => [n.id, n.givenName, n.name, n.user.name, n.ipAddresses.join(' '), n.online ? 'online' : 'offline', n.online ? '' : n.lastSeen, tags(n).join(' '), n.availableRoutes.join(' '), n.approvedRoutes.join(' '), n.createdAt]);
 		const csv = [['id', 'name', 'hostname', 'user', 'addresses', 'status', 'last_seen', 'tags', 'advertised_routes', 'approved_routes', 'created'], ...rows].map((r) => r.map(q).join(',')).join('\n');
 		const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'machines.csv' });
 		a.click();
@@ -74,7 +78,7 @@
 <Page>
 	<PageHeader title="Machines" layout={App.layoutNode} layouts={['tile', 'list', 'table']} bind:show={showCreate} buttonText="Add machine" bind:filterString searchPlaceholder="Search name, owner, tag, IP… (regex)">
 		{#snippet button()}<AddDeviceDialog bind:open={showCreate} bind:tab={addTab} />{/snippet}
-		{#snippet tools()}<Button variant="outline" size="icon" onclick={exportCsv} aria-label="Export CSV" title="Export shown machines as CSV"><Download /></Button><CategoriesMenu />{/snippet}
+		{#snippet tools()}<Button variant="outline" size="icon" onclick={exportCsv} aria-label="Export CSV" title="Export shown machines as CSV"><Download /></Button><CategoriesMenu bind:status={filterOnlineStatus} bind:sort={sortMethod} bind:direction={sortDirection} />{/snippet}
 		<SortFilterBar bind:sortMethod bind:sortDirection bind:filterOnlineStatus sorts={['ID', 'Name', 'Last Seen']} counts={onlineCounts(App.nodes.value, (n) => n.online)} />
 	</PageHeader>
 
@@ -85,8 +89,9 @@
 	{#if App.layoutNode.value === 'list'}
 		<CardListPage>
 			{#each nodes as node (node.id)}
-				<CardListItem id={node.id} label={node.givenName}>
-					{#snippet lead()}<OnlineNodeIndicator {node} />{/snippet}
+				<!-- offline dimmed like tiles; full opacity when hovered or expanded -->
+				<CardListItem id={node.id} label={node.givenName} class={node.online ? '' : 'opacity-50 transition-opacity hover:opacity-100 data-[state=open]:opacity-100'}>
+					{#snippet lead()}<OnlineNodeIndicator {node} /><CategoryIcon {node} class="size-4" />{/snippet}
 					<NodeInfo {node} />
 				</CardListItem>
 			{/each}
@@ -139,7 +144,7 @@
 				<Table.Body>
 					<!-- Tailscale layout: name / owner / pills · address ▾ · status + last seen · ⋮ -->
 					{#each nodes as node (node.id)}
-						<Table.Row class="cursor-pointer {node.online ? '' : 'text-muted-foreground'}" onclick={() => open(node)}>
+						<Table.Row class="cursor-pointer {node.online ? '' : 'opacity-50 hover:opacity-100'}" onclick={() => open(node)}>
 							<Table.Cell class="py-2.5">
 								<div class="flex items-center gap-1.5 font-medium text-foreground"><CategoryIcon {node} class="size-3.5" />{node.givenName}</div>
 								<div class="text-xs text-muted-foreground">{node.user.name}{node.name !== node.givenName ? ` · ${node.name}` : ''}</div>
@@ -160,20 +165,24 @@
 	{/if}
 	{/snippet}
 
-	{#if grouped}
-		{#each groupMachines(nodes) as g (g.category?.id ?? 'other')}
+	{#if categories.groupBy !== 'none'}
+		{#each groups as g (g.key)}
 			{@const Icon = g.category ? categoryIcons[g.category.icon]?.icon : undefined}
 			<section class="grid gap-3">
 				<h2 class="flex items-center gap-2 text-sm font-semibold">
-					{#if Icon}<span class="rounded-md p-1 {categoryColors[g.category!.color]?.soft} {categoryColors[g.category!.color]?.text}"><Icon class="size-4" /></span>{/if}
-					{g.category?.name ?? 'Other'}
-					<span class="font-normal text-muted-foreground">{g.nodes.length} · {g.nodes.filter((n) => n.online).length} online</span>
+					{#if Icon}<span class="rounded-md p-1 {categoryColors[g.category!.color]?.soft} {categoryColors[g.category!.color]?.text}"><Icon class="size-4" /></span>
+					{:else if categories.groupBy === 'status'}<StatusDot online={g.key === 'online'} />
+					{:else if categories.groupBy === 'tag'}<Tag class="size-4 text-muted-foreground" />{/if}
+					{g.title}
+					<span class="font-normal text-muted-foreground">{g.nodes.length}{categories.groupBy === 'status' ? '' : ` · ${g.nodes.filter((n) => n.online).length} online`}</span>
 				</h2>
 				{@render machines(g.nodes)}
 			</section>
+		{:else}
+			<p class="py-12 text-center text-sm text-muted-foreground">No machines match the filters.</p>
 		{/each}
 	{:else}
-		{@render machines(nodes)}
+		{@render machines(shown)}
 	{/if}
 	</div>
 </Page>

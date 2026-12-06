@@ -5,6 +5,7 @@
 	import { base } from '$app/paths';
 	import { page } from '$app/state';
 	import { uiLoad, uiSave } from '$lib/common/ui';
+	import { startDemo } from '$lib/mock/demo';
 	import { ModeWatcher } from 'mode-watcher';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
@@ -16,7 +17,9 @@
 
 	let { children } = $props();
 
-	onMount(() => {
+	onMount(async () => {
+		// ?demo → in-browser mock data, no server needed (live demo link)
+		if (page.url.searchParams.has('demo')) await startDemo();
 		App.populateAll(createPopulateErrorHandler(), true);
 		if (!App.hasValidApi) return goto(`${base}/settings`);
 		// opening the app root resumes the last visited page

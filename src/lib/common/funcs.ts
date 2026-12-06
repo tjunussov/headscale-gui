@@ -298,6 +298,9 @@ const nodeSortKey: Record<string, (n: Node) => number | string> = {
 	name: (n) => n.givenName,
 	user: (n) => n.user.name,
 	lastseen: (n) => (n.online ? Infinity : new Date(n.lastSeen ?? 0).getTime()),
+	// IPv4 as a number so 100.64.0.9 < 100.64.0.10
+	ip: (n) => (n.ipAddresses.find((s) => !s.includes(':')) ?? '').split('.').reduce((a, o) => a * 256 + (parseInt(o) || 0), 0),
+	status: (n) => (n.online ? 0 : 1), // ascending = online first
 };
 
 export function getSortedNodes(nodes: Node[], sortMethod: string, sortDirection: Direction): Node[] {

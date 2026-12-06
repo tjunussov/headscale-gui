@@ -1,6 +1,7 @@
 import { App } from '$lib/States.svelte';
 import { ApiAuthErrorUnauthorized } from '../errors';
 import { debug } from '../debug';
+import { DEMO_URL, demoFetch } from '$lib/mock/demo';
 
 // errors received from headscale
 export type ApiError = {
@@ -78,7 +79,7 @@ async function apiFetch<T>(path: string, init?: RequestInit, verbose: boolean = 
 			init.headers = headers().headers;
 		}
 
-		const response = await fetch(toUrl(path), init);
+		const response = App.apiUrl.value === DEMO_URL ? await demoFetch(path, init) : await fetch(toUrl(path), init);
 		if (verbose) {
 			debug(response);
 		}

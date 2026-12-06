@@ -2,12 +2,14 @@
 
 A clean web UI for [juanfont/headscale](https://github.com/juanfont/headscale), the self-hosted Tailscale control server. Fork of [GoodiesHQ/headscale-admin](https://github.com/GoodiesHQ/headscale-admin) (v0.28, Headscale 0.28 API), rebuilt with [shadcn-svelte](https://www.shadcn-svelte.com) and a Tailscale-like admin experience.
 
+**▶ [Live demo](https://tjunussov.github.io/headscale-gui/?demo)** runs entirely in your browser with sample data. No server, nothing sent anywhere; changes reset on reload.
+
 <p>
   <img src="./img/screenshot-home.png" width="49%" alt="Home: summary cards and recently seen machines">
-  <img src="./img/screenshot-machines.png" width="49%" alt="Machines: tiles with status, addresses, route pills and tags">
+  <img src="./img/screenshot-machines.png" width="49%" alt="Machines grouped by category: VMC, Routers, Laptops, POS with icons, status, addresses and tags">
 </p>
 
-**Features:** machines as tiles / list / table with sort, online filter and search (name, owner, tag, IP) · per-machine page (`/admin/nodes/<ip>/`) with keys, addresses, routes, tags, expiry, delete · *Add machine* dialog (download links, `--login-server` command, key registration, advanced `tailscale up` builder with pre-auth keys) · users and pre-auth keys · route approval · ACL builder (groups, tag owners, hosts, policies, SSH, auto approvers, raw config) · machine categories (group by tag or name pattern, with icon and color) · CSV export · light/dark · remembers your last page, filters and tabs.
+**Features:** machines as tiles / list / table · group by tag, status or your own categories (tag / name pattern → icon + color) · order by IP, name, last seen, status · filter by status, category, tag · search (name, owner, tag, IP) · per-machine page (`/admin/nodes/<ip>/`) with keys, addresses, routes, tags, expiry, delete · *Add machine* dialog (download links, `--login-server` command, key registration, advanced `tailscale up` builder with pre-auth keys) · users and pre-auth keys · route approval · ACL builder (groups, tag owners, hosts, policies, SSH, auto approvers, raw config) · CSV export · light/dark · remembers your last page, filters and tabs.
 
 The UI is a static single-page app. It holds no secrets: your Headscale API key is stored only in your browser and sent straight to the Headscale API.
 
@@ -101,7 +103,7 @@ Copy `./build` to `<web root>/admin` and use the same fallback rule as in option
 
 ### Option D — use the hosted copy
 
-**https://tjunussov.github.io/headscale-gui/** is the current `main`, served by GitHub Pages. Nothing to host. In **Settings** enter your Headscale URL (e.g. `https://headscale.example.com`) and an API key. Your key stays in your browser and goes straight to your server. Because the UI then runs on another origin, your Headscale proxy must allow it via CORS, e.g. Caddy:
+**https://tjunussov.github.io/headscale-gui/** is the current `main`, served by GitHub Pages. Nothing to host (add `?demo` for sample data). In **Settings** enter your Headscale URL (e.g. `https://headscale.example.com`) and an API key. Your key stays in your browser and goes straight to your server. Because the UI then runs on another origin, your Headscale proxy must allow it via CORS, e.g. Caddy:
 
 ```caddyfile
 headscale.example.com {

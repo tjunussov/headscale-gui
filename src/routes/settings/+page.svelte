@@ -30,6 +30,8 @@
 
 	import { App } from '$lib/States.svelte';
 	import { goto } from '$app/navigation';
+	import { base } from '$app/paths';
+	import { DEMO_URL, startDemo } from '$lib/mock/demo';
 
 	type Settings = {
 		apiUrl: string;
@@ -94,6 +96,18 @@
 
 <Page>
 	<PageHeader title="Settings" />
+	<!-- demo: in-browser mock data, no Headscale needed -->
+	<Card.Root class="max-w-3xl border-dashed">
+		<Card.Content class="flex flex-wrap items-center justify-between gap-3 text-sm">
+			{#if App.apiUrl.value === DEMO_URL}
+				<span><span class="font-medium">Demo mode.</span> <span class="text-muted-foreground">Sample data in this browser; changes reset on reload.</span></span>
+				<Button variant="outline" size="sm" onclick={() => { App.apiUrl.value = ''; App.apiKey.value = ''; settings.apiUrl = ''; settings.apiKey = ''; App.apiKeyInfo.value = { expires: '', authorized: null, informedUnauthorized: false, informedExpiringSoon: false }; }}>Leave demo</Button>
+			{:else}
+				<span><span class="font-medium">No server at hand?</span> <span class="text-muted-foreground">Explore the UI with sample data. Nothing is sent anywhere.</span></span>
+				<Button size="sm" onclick={async () => { await startDemo(); settings.apiUrl = DEMO_URL; settings.apiKey = App.apiKey.value; await App.populateAll(undefined, false); goto(`${base}/nodes/`); }}>Try the demo</Button>
+			{/if}
+		</Card.Content>
+	</Card.Root>
 	<Card.Root class="max-w-3xl">
 		<Card.Content>
 			<form onsubmit={saveSettings} class="grid gap-6">

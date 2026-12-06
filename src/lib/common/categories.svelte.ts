@@ -41,7 +41,15 @@ export const categoryColors: Record<string, { text: string; dot: string; soft: s
 
 export const matchLabels: Record<MatchType, string> = { tag: 'Tag', prefix: 'Name starts with', contains: 'Name contains', regex: 'Name regex' };
 
-export const categories = $state(uiLoad('categories', { grouping: false, list: [] as Category[] }));
+export type GroupBy = 'none' | 'status' | 'category' | 'tag';
+const loaded = uiLoad('categories', { grouping: false, groupBy: '' as GroupBy | '', filterCategories: [] as string[], filterTags: [] as string[], list: [] as Category[] });
+// view settings live next to the rules: how to group, and which categories/tags to show (empty = all)
+export const categories = $state({
+	list: loaded.list,
+	groupBy: (loaded.groupBy || (loaded.grouping ? 'category' : 'tag')) as GroupBy, // default: by tag; migrate old on/off switch
+	filterCategories: loaded.filterCategories, // category ids, 'other' = uncategorized
+	filterTags: loaded.filterTags, // tag names without "tag:"
+});
 $effect.root(() => {
 	$effect(() => uiSave('categories', $state.snapshot(categories)));
 });
@@ -63,10 +71,37 @@ export function matches(c: Category, n: Node): boolean {
 // first enabled category that matches (list order = priority)
 export const categoryOf = (n: Node) => categories.list.find((c) => c.enabled && matches(c, n));
 
-// machines split into enabled categories (in list order) + "Other"; empty groups dropped
-export function groupMachines(nodes: Node[]) {
-	const groups = categories.list.filter((c) => c.enabled).map((c) => ({ category: c as Category | undefined, nodes: [] as Node[] }));
-	const other = { category: undefined as Category | undefined, nodes: [] as Node[] };
-	for (const n of nodes) (groups.find((g) => g.category && matches(g.category, n)) ?? other).nodes.push(n);
-	return [...groups, other].filter((g) => g.nodes.length);
+export const tagsOf = (n: Node) => [...new Set(n.tags.map((t) => t.replace(/^tag:/, '')))].sort();
+export const filtersActive = () => categories.filterCategories.length > 0 || categories.filterTags.length > 0;
+
+// "Filter by" categories/tags (status filter stays on the page tabs)
+export function filterMachines(nodes: Node[]) {
+	const { filterCategories: fc, filterTags: ft } = categories;
+	return nodes.filter((n) => (!fc.length || fc.includes(categoryOf(n)?.id ?? 'other')) && (!ft.length || tagsOf(n).some((t) => ft.includes(t))));
+}
+
+export type MachineGroup = { key: string; title: string; category?: Category; dim?: boolean; nodes: Node[] };
+
+// "Group by": sections in display order; empty ones dropped; inside a section online first (stable, keeps the sort)
+export function groupMachines(nodes: Node[], by: GroupBy): MachineGroup[] {
+	let groups: MachineGroup[];
+	if (by === 'status') {
+		groups = [
+			{ key: 'online', title: 'Online', nodes: nodes.filter((n) => n.online) },
+			{ key: 'offline', title: 'Offline', dim: true, nodes: nodes.filter((n) => !n.online) },
+		];
+	} else if (by === 'tag') {
+		// a machine goes under its first tag (alphabetical); untagged last
+		const map = new Map<string, Node[]>();
+		for (const n of nodes) { const t = tagsOf(n)[0] ?? ''; map.set(t, [...(map.get(t) ?? []), n]); }
+		groups = [...map.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b))).map((t) => ({ key: 'tag:' + t, title: t || 'No tag', nodes: map.get(t)! }));
+	} else if (by === 'category') {
+		const cats = categories.list.filter((c) => c.enabled);
+		groups = [...cats.map((c) => ({ key: c.id, title: c.name, category: c, nodes: [] as Node[] })), { key: 'other', title: 'Other', nodes: [] as Node[] }];
+		for (const n of nodes) (groups.find((g) => g.category && matches(g.category, n)) ?? groups.at(-1)!).nodes.push(n);
+	} else {
+		return [{ key: 'all', title: '', nodes }];
+	}
+	const onlineFirst = (l: Node[]) => [...l.filter((n) => n.online), ...l.filter((n) => !n.online)];
+	return groups.filter((g) => g.nodes.length).map((g) => ({ ...g, nodes: by === 'status' ? g.nodes : onlineFirst(g.nodes) }));
 }
