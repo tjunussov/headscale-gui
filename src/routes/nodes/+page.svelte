@@ -16,6 +16,9 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import MachineMenu from '$lib/parts/MachineMenu.svelte';
 	import MachineIp from '$lib/parts/MachineIp.svelte';
+	import CategoriesMenu from '$lib/parts/CategoriesMenu.svelte';
+	import CategoryIcon from '$lib/parts/CategoryIcon.svelte';
+	import { categories, categoryIcons, categoryColors, groupMachines } from '$lib/common/categories.svelte';
 	import { getSortedFilteredNodes, onlineCounts, lastSeenText, machinePills, machineHref } from '$lib/common/funcs';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -35,6 +38,8 @@
 	$effect(() => uiSave('nodes', { addTab, sortMethod, sortDirection, filterOnlineStatus, filterString }));
 
 	const nodes = $derived(getSortedFilteredNodes(App.nodes.value, filterString, sortMethod, sortDirection, filterOnlineStatus));
+	// sections per category when grouping is on and at least one category is enabled
+	const grouped = $derived(categories.grouping && categories.list.some((c) => c.enabled));
 	const tags = (n: Node) => [...new Set(n.tags ?? [])].map((t) => t.replace('tag:', ''));
 	// machine opens its own page (Tailscale-style), e.g. /nodes/100.64.0.6/
 	const open = (n: Node) => goto(base + machineHref(n));
@@ -69,10 +74,14 @@
 <Page>
 	<PageHeader title="Machines" layout={App.layoutNode} layouts={['tile', 'list', 'table']} bind:show={showCreate} buttonText="Add machine" bind:filterString searchPlaceholder="Search name, owner, tag, IP… (regex)">
 		{#snippet button()}<AddDeviceDialog bind:open={showCreate} bind:tab={addTab} />{/snippet}
-		{#snippet tools()}<Button variant="outline" size="icon" onclick={exportCsv} aria-label="Export CSV" title="Export shown machines as CSV"><Download /></Button>{/snippet}
+		{#snippet tools()}<Button variant="outline" size="icon" onclick={exportCsv} aria-label="Export CSV" title="Export shown machines as CSV"><Download /></Button><CategoriesMenu />{/snippet}
 		<SortFilterBar bind:sortMethod bind:sortDirection bind:filterOnlineStatus sorts={['ID', 'Name', 'Last Seen']} counts={onlineCounts(App.nodes.value, (n) => n.online)} />
 	</PageHeader>
 
+	<!-- wrapper keeps the snippet local (inside <Page> directly it would become a Page prop); contents = no extra box -->
+	<div class="contents">
+	<!-- the three views, for any list of machines (whole page or one category group) -->
+	{#snippet machines(nodes: Node[])}
 	{#if App.layoutNode.value === 'list'}
 		<CardListPage>
 			{#each nodes as node (node.id)}
@@ -98,6 +107,7 @@
 						<Card.Title class="flex min-w-0 items-center gap-0.5">
 							<!-- ⋮ = actions menu; its header shows id, owner, created -->
 							<MachineMenu {node} class="-ml-1" />
+							<CategoryIcon {node} class="me-1 size-4" />
 							<span class="truncate">{node.givenName}</span>
 						</Card.Title>
 						<Card.Action class="flex flex-col items-end gap-0.5">
@@ -131,7 +141,7 @@
 					{#each nodes as node (node.id)}
 						<Table.Row class="cursor-pointer {node.online ? '' : 'text-muted-foreground'}" onclick={() => open(node)}>
 							<Table.Cell class="py-2.5">
-								<div class="font-medium text-foreground">{node.givenName}</div>
+								<div class="flex items-center gap-1.5 font-medium text-foreground"><CategoryIcon {node} class="size-3.5" />{node.givenName}</div>
 								<div class="text-xs text-muted-foreground">{node.user.name}{node.name !== node.givenName ? ` · ${node.name}` : ''}</div>
 								{#if pills(node).length || tags(node).length}<div class="mt-1 flex flex-wrap gap-1">{@render pillRow(node, true)}</div>{/if}
 							</Table.Cell>
@@ -148,4 +158,22 @@
 			</Table.Root>
 		</div>
 	{/if}
+	{/snippet}
+
+	{#if grouped}
+		{#each groupMachines(nodes) as g (g.category?.id ?? 'other')}
+			{@const Icon = g.category ? categoryIcons[g.category.icon]?.icon : undefined}
+			<section class="grid gap-3">
+				<h2 class="flex items-center gap-2 text-sm font-semibold">
+					{#if Icon}<span class="rounded-md p-1 {categoryColors[g.category!.color]?.soft} {categoryColors[g.category!.color]?.text}"><Icon class="size-4" /></span>{/if}
+					{g.category?.name ?? 'Other'}
+					<span class="font-normal text-muted-foreground">{g.nodes.length} · {g.nodes.filter((n) => n.online).length} online</span>
+				</h2>
+				{@render machines(g.nodes)}
+			</section>
+		{/each}
+	{:else}
+		{@render machines(nodes)}
+	{/if}
+	</div>
 </Page>

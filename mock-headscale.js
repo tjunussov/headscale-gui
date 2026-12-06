@@ -64,6 +64,11 @@ function seed() {
 	mkNode('router-gw', ops, { online: true, tags: ['tag:router'], routes: ['10.0.0.0/8', '172.16.0.0/12'], approved: ['10.0.0.0/8'] });
 	mkNode('exit-ams', ops, { online: true, tags: ['tag:exit'], routes: ['0.0.0.0/0', '::/0'] });
 	mkNode('vps-fra', ops, { lastSeen: ZERO, method: 'REGISTER_METHOD_CLI' });
+	// fleet-like machines (prefix/tag patterns for categories)
+	mkNode('vmc-2608210048', ops, { online: true, tags: ['tag:tcn'] });
+	mkNode('vmc-2608210073', ops, { online: true, tags: ['tag:tcn'] });
+	mkNode('vmc-2608270045', ops, { lastSeen: ago(60 * 16), tags: ['tag:tcn'] });
+	mkNode('nexgo-n620w316272', ops, { lastSeen: ago(60 * 15), tags: ['tag:pos'] });
 	mkPak(timur, { reusable: true });
 	mkPak(timur, { used: true });
 	mkPak(ops, { ephemeral: true, expiration: inDays(7) });

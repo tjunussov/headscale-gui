@@ -7,7 +7,7 @@ A clean web UI for [juanfont/headscale](https://github.com/juanfont/headscale), 
   <img src="./img/screenshot-machines.png" width="49%" alt="Machines: tiles with status, addresses, route pills and tags">
 </p>
 
-**Features:** machines as tiles / list / table with sort, online filter and search (name, owner, tag, IP) · per-machine page (`/admin/nodes/<ip>/`) with keys, addresses, routes, tags, expiry, delete · *Add machine* dialog (download links, `--login-server` command, key registration, advanced `tailscale up` builder with pre-auth keys) · users and pre-auth keys · route approval · ACL builder (groups, tag owners, hosts, policies, SSH, auto approvers, raw config) · CSV export · light/dark · remembers your last page, filters and tabs.
+**Features:** machines as tiles / list / table with sort, online filter and search (name, owner, tag, IP) · per-machine page (`/admin/nodes/<ip>/`) with keys, addresses, routes, tags, expiry, delete · *Add machine* dialog (download links, `--login-server` command, key registration, advanced `tailscale up` builder with pre-auth keys) · users and pre-auth keys · route approval · ACL builder (groups, tag owners, hosts, policies, SSH, auto approvers, raw config) · machine categories (group by tag or name pattern, with icon and color) · CSV export · light/dark · remembers your last page, filters and tabs.
 
 The UI is a static single-page app. It holds no secrets: your Headscale API key is stored only in your browser and sent straight to the Headscale API.
 
@@ -98,6 +98,25 @@ ENDPOINT=/admin npm run build     # → ./build ; ENDPOINT= (empty) serves from 
 ```
 
 Copy `./build` to `<web root>/admin` and use the same fallback rule as in option B.
+
+### Option D — use the hosted copy
+
+**https://tjunussov.github.io/headscale-gui/** is the current `main`, served by GitHub Pages. Nothing to host. In **Settings** enter your Headscale URL (e.g. `https://headscale.example.com`) and an API key. Your key stays in your browser and goes straight to your server. Because the UI then runs on another origin, your Headscale proxy must allow it via CORS, e.g. Caddy:
+
+```caddyfile
+headscale.example.com {
+    @gui header Origin https://tjunussov.github.io
+    header @gui Access-Control-Allow-Origin "https://tjunussov.github.io"
+    header @gui Access-Control-Allow-Headers "Authorization, Content-Type"
+    header @gui Access-Control-Allow-Methods "GET, POST, PUT, DELETE"
+    @preflight {
+        method OPTIONS
+        header Origin https://tjunussov.github.io
+    }
+    respond @preflight 204
+    reverse_proxy localhost:8080
+}
+```
 
 ### First login
 
