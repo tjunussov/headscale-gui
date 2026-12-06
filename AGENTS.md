@@ -17,6 +17,7 @@ Repo: `github.com/tjunussov/headscale-gui` · remotes: `origin` = fork, `upstrea
   - "Nodes" is labelled **Machines** in the UI (Tailscale wording); URL `/nodes`, API and code keep "node".
   - Machines page borrows from Tailscale: table (Machine/owner/pills · Addresses ▾ · Last Seen · ⋮), `MachineMenu`, `MachineIp`, Exit Node/Subnet pills (`machinePills`), CSV export, search over name/owner/tag/IP.
   - **Add machine** dialog (`AddDeviceDialog`): OS picker + tabs Download / Connect / Register / Advanced. Advanced = `DeployBuilder` (the former Deploy page, with `DeployCheck`). `/nodes/?add[=tab]` opens it; Deploy is no longer a menu item.
+  - **Categories / group / order / filter** (`$lib/common/categories.svelte.ts`, Machines toolbar ⋯ `CategoriesMenu`): user rules (tag/prefix/contains/regex → icon+color) in localStorage `ui:categories` with `groupBy` (default **tag**) and category/tag filters; sort default **ip**. Offline machines dimmed in every view; inside a group online first.
   - **Remembered UI state** via `$lib/common/ui` (`uiLoad`/`uiSave`, localStorage `ui:<key>`): Machines/Users/Routes sort+direction+online filter+search, ACL tab, Add machine OS+tab, last page (app root resumes it on first load). New pages with filters/tabs should do the same. Layouts (tile/list/table) and settings use `StateLocal`.
   - **Machine page** `src/routes/nodes/[id]/` (`/nodes/<ipv4 or id>/`, link via `machineHref`): not prerendered; served by the SPA fallback `200.html` (adapter-static `fallback`). Any web server must fall back to `<ENDPOINT>/200.html` for unknown paths (Caddyfile does). Tiles, table, Home recent, user machine list and the ⋮ menu open it; the drawer is now only for users.
 - Run the original side by side to compare: `git worktree add <dir> upstream/main`, `npm ci`, add a vite `/api` proxy to the mock, `npx vite dev --port 5174`.
@@ -46,7 +47,8 @@ src/lib/common/api/*             Headscale REST client (get/create/modify/delete
 src/lib/common/acl.svelte.ts     ACLBuilder: policy model + mutations; saveConfig()
 src/lib/common/funcs.ts          sorting/filtering, time formatting, toast helpers (sonner), openDrawer/closeDrawer
 src/lib/common/drawer.svelte.ts  global drawer $state (id like 'userDrawer-1' / 'nodeDrawer-3')
-mock-headscale.js                in-memory Headscale v0.26 REST mock (node stdlib only)
+mock-headscale.js                node HTTP wrapper around src/lib/mock/core.js (in-memory Headscale 0.28 REST mock, Web APIs only)
+src/lib/mock/demo.ts             in-browser demo: API URL "demo" (or ?demo) answers from core.js, no server; used by GitHub Pages
 ```
 
 Conventions: Svelte 5 runes only (`$state/$derived/$props`), compact code, reuse parts above before writing new ones. Toasts: `toastSuccess(msg)`, `toastError(msg, err?)` — no store args. Details panel: `openDrawer('nodeDrawer-' + id, node)`. Don't mutate `$state` inside getters/`$derived` (crashes with `state_unsafe_mutation`).
@@ -74,7 +76,7 @@ Quality gate before commit: `svelte-check` 0 errors, `npm run build` ok, `npm ru
 - **Release/deploy:** `.github/workflows/release.yml` — on `main`: checks + `ghcr.io/tjunussov/headscale-gui:latest`; on tag `vX.Y.Z`: image `:X.Y.Z` + GitHub Release with `headscale-gui-admin.zip` (static build under `admin/`). Users deploy via Docker or the zip behind their reverse proxy; README documents both (SPA fallback to `admin/200.html` is required).
 - Commits: imperative summary + body, end with the Co-Authored-By trailer. Push before ending a session (see below).
 - **Upstream baseline = release tags, not `upstream/main`** (main lags; v0.27/v0.28 exist only as tags). Current baseline: **v0.28.0** (Headscale 0.28 API: node `tags`, `/api/v1/health`, list-all + DELETE preauth keys, keys created on Deploy, Auto Approvers tab).
-- Pull upstream: `git fetch upstream --tags`, then `git diff <old-tag> <new-tag> -- <logic files> | git apply --3way` for `src/lib/common/**` + `States.svelte.ts`; port UI deltas by hand onto shadcn parts. Skip `src/lib/common/client/` (generated, unused). Mirror API changes in `mock-headscale.js` + its selftest.
+- Pull upstream: `git fetch upstream --tags`, then `git diff <old-tag> <new-tag> -- <logic files> | git apply --3way` for `src/lib/common/**` + `States.svelte.ts`; port UI deltas by hand onto shadcn parts. Skip `src/lib/common/client/` (generated, unused). Mirror API changes in `src/lib/mock/core.js` + the selftest in `mock-headscale.js`.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
 ## Beads Issue Tracker
