@@ -1,0 +1,1 @@
+import"./HqhwyaDA.js";import{p as r,a}from"./DLOQBVvP.js";import{p as n}from"./70rVxZ9B.js";import{S as l}from"./C95BL-JE.js";function u(t,e){r(e,!0);let o=n(e,"label",3,!1);l(t,{get online(){return e.node.online},get label(){return o()}}),a()}export{u as O};

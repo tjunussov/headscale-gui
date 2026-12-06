@@ -1,0 +1,1 @@
+import"../chunks/HqhwyaDA.js";import{i as a}from"../chunks/CC9MWAnX.js";import{p as t,b as p,a as r}from"../chunks/DLOQBVvP.js";import{g as e}from"../chunks/6cq2AImh.js";import{b as s}from"../chunks/CtCVXEu6.js";function u(m,o){t(o,!1),p(()=>e(`${s}/nodes/?add=advanced`,{replaceState:!0})),a(),r()}export{u as component};
