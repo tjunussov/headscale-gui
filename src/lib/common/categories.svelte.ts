@@ -42,13 +42,16 @@ export const categoryColors: Record<string, { text: string; dot: string; soft: s
 export const matchLabels: Record<MatchType, string> = { tag: 'Tag', prefix: 'Name starts with', contains: 'Name contains', regex: 'Name regex' };
 
 export type GroupBy = 'none' | 'status' | 'category' | 'tag';
-const loaded = uiLoad('categories', { grouping: false, groupBy: '' as GroupBy | '', filterCategories: [] as string[], filterTags: [] as string[], list: [] as Category[] });
+export type Density = 'comfortable' | 'compact';
+const loaded = uiLoad('categories', { grouping: false, groupBy: '' as GroupBy | '', filterCategories: [] as string[], filterTags: [] as string[], list: [] as Category[], density: 'comfortable' as Density, pageSize: 100 });
 // view settings live next to the rules: how to group, and which categories/tags to show (empty = all)
 export const categories = $state({
 	list: loaded.list,
 	groupBy: (loaded.groupBy || (loaded.grouping ? 'category' : 'tag')) as GroupBy, // default: by tag; migrate old on/off switch
 	filterCategories: loaded.filterCategories, // category ids, 'other' = uncategorized
 	filterTags: loaded.filterTags, // tag names without "tag:"
+	density: loaded.density, // compact = one-line chips / tight rows, for large fleets
+	pageSize: loaded.pageSize, // machines per page, 0 = all
 });
 $effect.root(() => {
 	$effect(() => uiSave('categories', $state.snapshot(categories)));

@@ -19,7 +19,7 @@
 
 	onMount(async () => {
 		// ?demo → in-browser mock data, no server needed (live demo link)
-		if (page.url.searchParams.has('demo')) await startDemo();
+		if (page.url.searchParams.has('demo')) await startDemo(+(page.url.searchParams.get('demo') || 0)); // ?demo=500 adds a big fleet
 		App.populateAll(createPopulateErrorHandler(), true);
 		if (!App.hasValidApi) return goto(`${base}/settings`);
 		// opening the app root resumes the last visited page

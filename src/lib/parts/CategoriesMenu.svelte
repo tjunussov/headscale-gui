@@ -10,6 +10,8 @@
 	import { categories, categoryIcons, categoryColors, filtersActive, tagsOf, type GroupBy } from '$lib/common/categories.svelte';
 	import type { Direction, OnlineStatus } from '$lib/common/types';
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
+	import Rows4 from '@lucide/svelte/icons/rows-4';
+	import BookOpen from '@lucide/svelte/icons/book-open';
 	import { App } from '$lib/States.svelte';
 	import CategoriesDialog from './CategoriesDialog.svelte';
 
@@ -85,6 +87,25 @@
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onSelect={() => { categories.filterCategories.length = 0; categories.filterTags.length = 0; status = 'all'; }}><X />Clear filters</DropdownMenu.Item>
 				{/if}
+			</DropdownMenu.SubContent>
+		</DropdownMenu.Sub>
+
+		<DropdownMenu.Separator />
+		<DropdownMenu.Sub>
+			<DropdownMenu.SubTrigger><Rows4 />Density <span class="ms-auto text-xs text-muted-foreground capitalize">{categories.density}</span></DropdownMenu.SubTrigger>
+			<DropdownMenu.SubContent class="w-44">
+				<DropdownMenu.RadioGroup bind:value={categories.density}>
+					<DropdownMenu.RadioItem value="comfortable" closeOnSelect={false}>Comfortable</DropdownMenu.RadioItem>
+					<DropdownMenu.RadioItem value="compact" closeOnSelect={false}>Compact</DropdownMenu.RadioItem>
+				</DropdownMenu.RadioGroup>
+			</DropdownMenu.SubContent>
+		</DropdownMenu.Sub>
+		<DropdownMenu.Sub>
+			<DropdownMenu.SubTrigger><BookOpen />Per page <span class="ms-auto text-xs text-muted-foreground">{categories.pageSize || 'All'}</span></DropdownMenu.SubTrigger>
+			<DropdownMenu.SubContent class="w-36">
+				<DropdownMenu.RadioGroup value={String(categories.pageSize)} onValueChange={(v) => (categories.pageSize = +v)}>
+					{#each [25, 50, 100, 200, 0] as n (n)}<DropdownMenu.RadioItem value={String(n)} closeOnSelect={false}>{n || 'All'}</DropdownMenu.RadioItem>{/each}
+				</DropdownMenu.RadioGroup>
 			</DropdownMenu.SubContent>
 		</DropdownMenu.Sub>
 

@@ -24,7 +24,7 @@ const mkNode = (givenName, user, o = {}) => {
 	const id = ++seq.node;
 	const n = {
 		id: String(id), machineKey: 'mkey:' + hex(32), nodeKey: 'nodekey:' + hex(32), discoKey: 'discokey:' + hex(32),
-		ipAddresses: [`100.64.0.${id}`, `fd7a:115c:a1e0::${id}`], name: o.hostname ?? givenName, user,
+		ipAddresses: [`100.64.${id >> 8}.${id & 255}`, `fd7a:115c:a1e0::${id.toString(16)}`], name: o.hostname ?? givenName, user,
 		lastSeen: o.online ? now() : (o.lastSeen ?? ago(60 * 26)), expiry: o.expiry ?? ZERO, preAuthKey: null,
 		createdAt: ago(60 * 24 * (20 - id)), registerMethod: o.method ?? 'REGISTER_METHOD_AUTH_KEY',
 		tags: o.tags ?? [],
@@ -176,6 +176,19 @@ export function handle(method, path, searchParams, body, authorization = '') {
 		}
 	}
 	return { status: 404, data: { code: 5, message: `Not Found: ${method} ${path}`, details: [] } };
+}
+
+// add a large fleet (MOCK_FLEET=500 / ?demo=500) to try density and pagination: ~85% online
+export function seedFleet(count) {
+	const fleet = db.users.find((u) => u.name === 'ops') ?? mkUser('ops');
+	const kinds = [['vmc', 'tcn', 0.7], ['pos', 'pos', 0.2], ['kiosk', 'kiosk', 0.1]];
+	for (let i = 0; i < count; i++) {
+		const r = Math.random();
+		let acc = 0;
+		const [prefix, tag] = kinds.find(([, , p]) => (acc += p) > r) ?? kinds[0];
+		const online = Math.random() < 0.85;
+		mkNode(`${prefix}-${2608200000 + i}`, fleet, { online, tags: ['tag:' + tag], lastSeen: online ? undefined : ago(Math.floor(Math.random() * 60 * 24 * 10)) });
+	}
 }
 
 // randomly toggle one machine online/offline (MOCK_FLAP)

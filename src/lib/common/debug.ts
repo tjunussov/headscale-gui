@@ -1,6 +1,6 @@
 import { App } from "$lib/States.svelte";
 
-export const version = '1.1.0';
+export const version = '1.2.0';
 
 export function debug(...data: unknown[]) {
 	// output if console debugging is enabled
