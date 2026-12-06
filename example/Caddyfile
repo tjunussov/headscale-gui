@@ -3,7 +3,7 @@
 
         header {
                 Access-Control-Allow-Origin "{args[0]}"
-                Access-Control-Allow-Headers "*"
+                Access-Control-Allow-Headers "Authorization, Content-Type"   # "*" does not cover Authorization
                 Vary Origin
                 Access-Control-Expose-Headers "Authorization"
                 Access-Control-Allow-Credentials "true"

@@ -47,6 +47,30 @@ jobs:
           files: headscale-gui-admin.zip
           generate_release_notes: true
 
+  # hosted copy of the UI: https://<owner>.github.io/headscale-gui/  (set API URL in Settings; Headscale must allow the origin via CORS)
+  pages:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: ENDPOINT=/${{ github.event.repository.name }} npm run build
+      # Pages serves 404.html for unknown paths → SPA fallback for /nodes/<ip>/ etc.
+      - run: cp build/200.html build/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: build }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
   docker:
     needs: check
     if: github.event_name == 'push'
