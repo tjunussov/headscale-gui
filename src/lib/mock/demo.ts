@@ -6,7 +6,8 @@ import { App } from '$lib/States.svelte';
 export const DEMO_URL = 'demo';
 
 // switch this browser to the demo (Settings → "Try the demo", or ?demo in the URL)
-export async function startDemo() {
+export async function startDemo(fleet = 0) {
+	if (fleet > 0) (await import('./core.js')).seedFleet(Math.min(fleet, 5000)); // ?demo=500 → big fleet
 	App.apiUrl.value = DEMO_URL;
 	App.apiKey.value = 'demo-key';
 	App.apiKeyInfo.value = { expires: '', authorized: null, informedUnauthorized: false, informedExpiringSoon: false };

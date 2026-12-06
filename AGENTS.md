@@ -17,7 +17,7 @@ Repo: `github.com/tjunussov/headscale-gui` · remotes: `origin` = fork, `upstrea
   - "Nodes" is labelled **Machines** in the UI (Tailscale wording); URL `/nodes`, API and code keep "node".
   - Machines page borrows from Tailscale: table (Machine/owner/pills · Addresses ▾ · Last Seen · ⋮), `MachineMenu`, `MachineIp`, Exit Node/Subnet pills (`machinePills`), CSV export, search over name/owner/tag/IP.
   - **Add machine** dialog (`AddDeviceDialog`): OS picker + tabs Download / Connect / Register / Advanced. Advanced = `DeployBuilder` (the former Deploy page, with `DeployCheck`). `/nodes/?add[=tab]` opens it; Deploy is no longer a menu item.
-  - **Categories / group / order / filter** (`$lib/common/categories.svelte.ts`, Machines toolbar ⋯ `CategoriesMenu`): user rules (tag/prefix/contains/regex → icon+color) in localStorage `ui:categories` with `groupBy` (default **tag**) and category/tag filters; sort default **ip**. Offline machines dimmed in every view; inside a group online first.
+  - **Categories / group / order / filter** (`$lib/common/categories.svelte.ts`, Machines toolbar ⋯ `CategoriesMenu`): user rules (tag/prefix/contains/regex → icon+color) in localStorage `ui:categories` with `groupBy` (default **tag**) and category/tag filters; sort default **ip**. Offline machines dimmed in every view; inside a group online first. `density` (comfortable/compact chips+tight rows) and `pageSize` (25–200/All, default 100) live in the same store; pagination slices the grouped order.
   - **Remembered UI state** via `$lib/common/ui` (`uiLoad`/`uiSave`, localStorage `ui:<key>`): Machines/Users/Routes sort+direction+online filter+search, ACL tab, Add machine OS+tab, last page (app root resumes it on first load). New pages with filters/tabs should do the same. Layouts (tile/list/table) and settings use `StateLocal`.
   - **Machine page** `src/routes/nodes/[id]/` (`/nodes/<ipv4 or id>/`, link via `machineHref`): not prerendered; served by the SPA fallback `200.html` (adapter-static `fallback`). Any web server must fall back to `<ENDPOINT>/200.html` for unknown paths (Caddyfile does). Tiles, table, Home recent, user machine list and the ⋮ menu open it; the drawer is now only for users.
 - Run the original side by side to compare: `git worktree add <dir> upstream/main`, `npm ci`, add a vite `/api` proxy to the mock, `npx vite dev --port 5174`.
@@ -64,7 +64,7 @@ npx svelte-check --tsconfig ./tsconfig.json   # type check — must be 0 errors
 npm run build         # static build → ./build ; ENDPOINT=/admin for sub-path
 docker build -t headscale-gui .                  # Caddy image, served at /admin by default
 ```
-Mock knobs: `MOCK_DELAY=600` (slow responses), `MOCK_FLAP=1` (nodes flip online/offline). Mock accepts any bearer token — test auth against a real Headscale.
+Mock knobs: `MOCK_DELAY=600` (slow responses), `MOCK_FLAP=1` (nodes flip online/offline), `MOCK_FLEET=500` (big fleet; browser demo: `?demo=500`). Mock accepts any bearer token — test auth against a real Headscale.
 
 Quality gate before commit: `svelte-check` 0 errors, `npm run build` ok, `npm run test:mock` ok, click through changed pages with `dev:mock` (check light + dark, browser console clean).
 

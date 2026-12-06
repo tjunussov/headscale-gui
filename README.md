@@ -2,14 +2,14 @@
 
 A clean web UI for [juanfont/headscale](https://github.com/juanfont/headscale), the self-hosted Tailscale control server. Fork of [GoodiesHQ/headscale-admin](https://github.com/GoodiesHQ/headscale-admin) (v0.28, Headscale 0.28 API), rebuilt with [shadcn-svelte](https://www.shadcn-svelte.com) and a Tailscale-like admin experience.
 
-**▶ [Live demo](https://tjunussov.github.io/headscale-gui/?demo)** runs entirely in your browser with sample data. No server, nothing sent anywhere; changes reset on reload.
+**▶ [Live demo](https://tjunussov.github.io/headscale-gui/?demo)** runs entirely in your browser with sample data. No server, nothing sent anywhere; changes reset on reload. Try a big fleet: [`?demo=500`](https://tjunussov.github.io/headscale-gui/?demo=500).
 
 <p>
   <img src="./img/screenshot-home.png" width="49%" alt="Home: summary cards and recently seen machines">
   <img src="./img/screenshot-machines.png" width="49%" alt="Machines grouped by category: VMC, Routers, Laptops, POS with icons, status, addresses and tags">
 </p>
 
-**Features:** machines as tiles / list / table · group by tag, status or your own categories (tag / name pattern → icon + color) · order by IP, name, last seen, status · filter by status, category, tag · search (name, owner, tag, IP) · per-machine page (`/admin/nodes/<ip>/`) with keys, addresses, routes, tags, expiry, delete · *Add machine* dialog (download links, `--login-server` command, key registration, advanced `tailscale up` builder with pre-auth keys) · users and pre-auth keys · route approval · ACL builder (groups, tag owners, hosts, policies, SSH, auto approvers, raw config) · CSV export · light/dark · remembers your last page, filters and tabs.
+**Features:** machines as tiles / list / table, comfortable or compact (one-line chips for fleets of hundreds) with pagination · group by tag, status or your own categories (tag / name pattern → icon + color) · order by IP, name, last seen, status · filter by status, category, tag · search (name, owner, tag, IP) · per-machine page (`/admin/nodes/<ip>/`) with keys, addresses, routes, tags, expiry, delete · *Add machine* dialog (download links, `--login-server` command, key registration, advanced `tailscale up` builder with pre-auth keys) · users and pre-auth keys · route approval · ACL builder (groups, tag owners, hosts, policies, SSH, auto approvers, raw config) · CSV export · light/dark · remembers your last page, filters and tabs.
 
 The UI is a static single-page app. It holds no secrets: your Headscale API key is stored only in your browser and sent straight to the Headscale API.
 
@@ -139,7 +139,7 @@ npm run test:mock     # mock self-test
 npx svelte-check --tsconfig ./tsconfig.json && npm run build
 ```
 
-Mock knobs: `MOCK_DELAY=600` (slow responses), `MOCK_FLAP=1` (machines go on/offline). Project conventions and layout for contributors and AI agents: [AGENTS.md](AGENTS.md).
+Mock knobs: `MOCK_DELAY=600` (slow responses), `MOCK_FLAP=1` (machines go on/offline), `MOCK_FLEET=500` (adds a big fleet). Project conventions and layout for contributors and AI agents: [AGENTS.md](AGENTS.md).
 
 ## Credits & license
 

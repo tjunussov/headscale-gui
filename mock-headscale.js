@@ -2,11 +2,11 @@
 // Mock Headscale REST API server for UI work without a real server.
 // The API itself lives in src/lib/mock/core.js (also used by the in-browser demo).
 //
-//   node mock-headscale.js                 # :8081  (PORT, MOCK_DELAY=ms, MOCK_FLAP=1 env)
+//   node mock-headscale.js                 # :8081  (PORT, MOCK_DELAY=ms, MOCK_FLAP=1, MOCK_FLEET=500 env)
 //   npm run dev:mock                       # mock + vite with /api proxy → open http://localhost:5173
 //   node mock-headscale.js --selftest      # quick assertion run
 import http from 'node:http';
-import { handle, flap, hex, inDays } from './src/lib/mock/core.js';
+import { handle, flap, hex, inDays, seedFleet } from './src/lib/mock/core.js';
 
 const PORT = +(process.env.PORT ?? 8081);
 const DELAY = +(process.env.MOCK_DELAY ?? 0);
@@ -30,6 +30,7 @@ export function createServer() {
 }
 
 if (FLAP) setInterval(flap, 5000);
+if (+process.env.MOCK_FLEET > 0) seedFleet(+process.env.MOCK_FLEET); // big fleet for density/pagination
 
 // ── self-test ──────────────────────────────────────────────────────
 async function selftest() {
